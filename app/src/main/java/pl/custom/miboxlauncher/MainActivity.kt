@@ -33,10 +33,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchCamBtn: TextView
     private lateinit var videoContainer: FrameLayout
     private lateinit var camVideoView: VideoView
+    private lateinit var newsBoxView: LinearLayout
     private lateinit var changeBgBtn: TextView
     private lateinit var pickAppsBtn: TextView
     private lateinit var settingsBtn: TextView
     private lateinit var weatherModule: WeatherModule
+    private lateinit var newsModule: NewsModule
     private lateinit var appsModule: AppsModule
     private var currentCamIdx = 0
     private var isFullScreen = false
@@ -47,6 +49,7 @@ class MainActivity : AppCompatActivity() {
             applyGlobalTheme()
             scope.launch(Dispatchers.IO) { fetchAndSetWallpaper() }
         }
+        newsModule = NewsModule(this, scope)
         appsModule = AppsModule(this)
         setContentView(buildUI())
         setupBackHandler()
@@ -79,8 +82,8 @@ class MainActivity : AppCompatActivity() {
             camVideoView.requestFocus()
         } else {
             outerFrame.removeView(videoContainer)
-            videoContainer.layoutParams = LinearLayout.LayoutParams(-1, 340).apply { topMargin = 12 }
-            camCard.addView(videoContainer)
+            videoContainer.layoutParams = LinearLayout.LayoutParams(-1, 290).apply { topMargin = 12 }
+            camCard.addView(videoContainer, 1) // wstawia kamerę z powrotem nad boks wiadomości
             verticalScroll.visibility = View.VISIBLE
             fullScreenBtn.requestFocus()
         }
@@ -142,7 +145,7 @@ class MainActivity : AppCompatActivity() {
             clipChildren = false
             clipToPadding = false
             setPadding(24, 18, 24, 18)
-            layoutParams = LinearLayout.LayoutParams(0, -1, 0.54f).apply { marginEnd = 24 }
+            layoutParams = LinearLayout.LayoutParams(0, -2, 0.54f).apply { marginEnd = 24 }
         }
 
         val camHeader = LinearLayout(this).apply {
@@ -169,7 +172,7 @@ class MainActivity : AppCompatActivity() {
         camHeader.addView(camTitle); camHeader.addView(fullScreenBtn); camHeader.addView(switchCamBtn)
 
         videoContainer = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(-1, 340).apply { topMargin = 12 }
+            layoutParams = LinearLayout.LayoutParams(-1, 290).apply { topMargin = 12 }
             setBackgroundColor(Color.BLACK)
         }
         camVideoView = object : VideoView(this) {
@@ -182,7 +185,14 @@ class MainActivity : AppCompatActivity() {
             setOnErrorListener { _, _, _ -> scope.launch { delay(5000); playCurrentCamera() }; true }
         }
         videoContainer.addView(camVideoView)
-        camCard.addView(camHeader); camCard.addView(videoContainer)
+
+        newsBoxView = newsModule.createView().apply {
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 }
+        }
+
+        camCard.addView(camHeader)
+        camCard.addView(videoContainer)
+        camCard.addView(newsBoxView)
 
         val weatherCard = weatherModule.createView().apply {
             layoutParams = LinearLayout.LayoutParams(0, -2, 0.46f)
@@ -226,6 +236,7 @@ class MainActivity : AppCompatActivity() {
         styleBtn(changeBgBtn, changeBgBtn.hasFocus())
         styleBtn(pickAppsBtn, pickAppsBtn.hasFocus())
         styleBtn(settingsBtn, settingsBtn.hasFocus())
+        newsModule.applyThemeColors()
         appsModule.refreshGrid()
     }
 
