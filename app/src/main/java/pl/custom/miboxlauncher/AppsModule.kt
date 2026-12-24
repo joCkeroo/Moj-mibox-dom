@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
@@ -18,10 +19,7 @@ class AppsModule(private val context: Context) {
     private val prefs = context.getSharedPreferences("mibox_apps_prefs", Context.MODE_PRIVATE)
     private val container = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
+        layoutParams = LinearLayout.LayoutParams(-1, -2)
     }
 
     fun getView(): LinearLayout {
@@ -56,7 +54,7 @@ class AppsModule(private val context: Context) {
             .show()
     }
 
-    private fun getInstalledApps(): List<Triple<String, String, android.graphics.drawable.Drawable>> {
+    private fun getInstalledApps(): List<Triple<String, String, Drawable>> {
         val pm = context.packageManager
         val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
             addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
@@ -79,67 +77,69 @@ class AppsModule(private val context: Context) {
         val savedSet = prefs.getStringSet("selected_apps", null)
         val visibleApps = getInstalledApps().filter { savedSet == null || savedSet.contains(it.second) }
 
-        val columns = 5
+        val columns = 4
         visibleApps.chunked(columns).forEach { rowApps ->
             val rowLayout = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = 20 }
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 22 }
             }
 
             for (colIndex in 0 until columns) {
                 if (colIndex < rowApps.size) {
                     val (appName, pkg, appIcon) = rowApps[colIndex]
+                    val tvBanner = try { pm.getApplicationBanner(pkg) } catch (_: Exception) { null }
+
                     val tile = LinearLayout(context).apply {
-                        orientation = LinearLayout.VERTICAL
+                        orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER
-                        setPadding(16, 18, 16, 18)
                         isFocusable = true
                         isClickable = true
+                        clipToOutline = true
                         layoutParams = LinearLayout.LayoutParams(0, 145, 1f).apply {
-                            if (colIndex < columns - 1) marginEnd = 20
+                            if (colIndex < columns - 1) marginEnd = 22
                         }
 
                         val normalBg = GradientDrawable().apply {
                             setColor(AppConfig.cardGlassBg)
-                            cornerRadius = 20f
+                            cornerRadius = 22f
                             setStroke(2, AppConfig.cardBorder)
                         }
                         val focusedBg = GradientDrawable().apply {
                             setColor(if (AppConfig.isNightMode) Color.parseColor("#E61E293B") else Color.parseColor("#E6FFFFFF"))
-                            cornerRadius = 20f
-                            setStroke(4, AppConfig.accentBlue)
+                            cornerRadius = 22f
+                            setStroke(5, AppConfig.accentBlue)
                         }
                         background = normalBg
 
-                        val iv = ImageView(context).apply {
-                            setImageDrawable(appIcon)
-                            layoutParams = LinearLayout.LayoutParams(66, 66)
+                        if (tvBanner != null) {
+                            addView(ImageView(context).apply {
+                                setImageDrawable(tvBanner)
+                                scaleType = ImageView.ScaleType.CENTER_CROP
+                                layoutParams = LinearLayout.LayoutParams(-1, -1)
+                            })
+                        } else {
+                            setPadding(24, 16, 24, 16)
+                            addView(ImageView(context).apply {
+                                setImageDrawable(appIcon)
+                                layoutParams = LinearLayout.LayoutParams(68, 68).apply { marginEnd = 18 }
+                            })
+                            addView(TextView(context).apply {
+                                text = appName
+                                textSize = 16f
+                                setTextColor(AppConfig.textPrimary)
+                                typeface = Typeface.DEFAULT_BOLD
+                                maxLines = 2
+                                setShadowLayer(4f, 0f, 0f, AppConfig.textShadowColor)
+                            })
                         }
-                        val tv = TextView(context).apply {
-                            text = appName
-                            textSize = 14f
-                            setTextColor(AppConfig.textPrimary)
-                            typeface = Typeface.DEFAULT_BOLD
-                            maxLines = 1
-                            gravity = Gravity.CENTER
-                            setPadding(0, 8, 0, 0)
-                            setShadowLayer(4f, 0f, 0f, AppConfig.textShadowColor)
-                        }
-                        addView(iv)
-                        addView(tv)
 
                         setOnFocusChangeListener { _, hasFocus ->
                             background = if (hasFocus) focusedBg else normalBg
-                            tv.setTextColor(if (hasFocus) AppConfig.accentBlue else AppConfig.textPrimary)
                             scaleX = if (hasFocus) 1.06f else 1.0f
                             scaleY = if (hasFocus) 1.06f else 1.0f
                         }
                         setOnClickListener {
-                            val launch = pm.getLeanbackLaunchIntentForPackage(pkg)
-                                ?: pm.getLaunchIntentForPackage(pkg)
+                            val launch = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg)
                             if (launch != null) context.startActivity(launch)
                         }
                         setOnLongClickListener {
@@ -151,7 +151,7 @@ class AppsModule(private val context: Context) {
                 } else {
                     rowLayout.addView(View(context).apply {
                         layoutParams = LinearLayout.LayoutParams(0, 145, 1f).apply {
-                            if (colIndex < columns - 1) marginEnd = 20
+                            if (colIndex < columns - 1) marginEnd = 22
                         }
                     })
                 }
