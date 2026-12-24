@@ -17,25 +17,32 @@ object AppConfig {
 
     @Volatile var isNightMode: Boolean = false
     @Volatile var currentCondition: String = "CLEAR"
+    private var lastUrl: String = ""
 
     val textPrimary: Int get() = if (isNightMode) Color.parseColor("#F8FAFC") else Color.parseColor("#0F172A")
     val textSecondary: Int get() = if (isNightMode) Color.parseColor("#CBD5E1") else Color.parseColor("#1E293B")
     val accentBlue: Int get() = if (isNightMode) Color.parseColor("#38BDF8") else Color.parseColor("#0284C7")
-    val cardGlassBg: Int get() = if (isNightMode) Color.parseColor("#B30F172A") else Color.parseColor("#B3FFFFFF")
+    val cardGlassBg: Int get() = if (isNightMode) Color.parseColor("#CC0F172A") else Color.parseColor("#CCFFFFFF")
     val cardBorder: Int get() = if (isNightMode) Color.parseColor("#6638BDF8") else Color.parseColor("#FFFFFFFF")
     val textShadowColor: Int get() = if (isNightMode) Color.parseColor("#CC000000") else Color.parseColor("#CCFFFFFF")
 
-    private val picsumBase = "https://" + "picsum.photos" + "/id/"
-    private val snowDay = listOf(picsumBase + "1036/1280/720.jpg", picsumBase + "1018/1280/720.jpg")
-    private val snowNight = listOf(picsumBase + "1002/1280/720.jpg", picsumBase + "903/1280/720.jpg")
-    private val rainDay = listOf(picsumBase + "1015/1280/720.jpg", picsumBase + "1043/1280/720.jpg")
-    private val rainNight = listOf(picsumBase + "1021/1280/720.jpg", picsumBase + "1039/1280/720.jpg")
-    private val clearDay = listOf(picsumBase + "1011/1280/720.jpg", picsumBase + "10/1280/720.jpg")
-    private val clearNight = listOf(picsumBase + "1042/1280/720.jpg", picsumBase + "120/1280/720.jpg")
+    private val p = "https://" + "picsum.photos" + "/id/"
+    private val snowDay = listOf(p+"1036/1280/720.jpg", p+"1018/1280/720.jpg", p+"866/1280/720.jpg", p+"974/1280/720.jpg")
+    private val snowNight = listOf(p+"1002/1280/720.jpg", p+"903/1280/720.jpg", p+"724/1280/720.jpg", p+"548/1280/720.jpg")
+    private val rainDay = listOf(p+"1015/1280/720.jpg", p+"1043/1280/720.jpg", p+"103/1280/720.jpg", p+"171/1280/720.jpg")
+    private val rainNight = listOf(p+"1021/1280/720.jpg", p+"1039/1280/720.jpg", p+"299/1280/720.jpg", p+"411/1280/720.jpg")
+    private val clearDay = listOf(p+"1011/1280/720.jpg", p+"10/1280/720.jpg", p+"11/1280/720.jpg", p+"28/1280/720.jpg")
+    private val clearNight = listOf(p+"1042/1280/720.jpg", p+"120/1280/720.jpg", p+"257/1280/720.jpg", p+"535/1280/720.jpg")
 
-    fun getMatchingWallpaperUrl(): String = when (currentCondition) {
-        "SNOW" -> if (isNightMode) snowNight else snowDay
-        "RAIN" -> if (isNightMode) rainNight else rainDay
-        else -> if (isNightMode) clearNight else clearDay
-    }.random()
+    fun getMatchingWallpaperUrl(): String {
+        val list = when (currentCondition) {
+            "SNOW" -> if (isNightMode) snowNight else snowDay
+            "RAIN" -> if (isNightMode) rainNight else rainDay
+            else -> if (isNightMode) clearNight else clearDay
+        }
+        val candidates = list.filter { it != lastUrl }
+        val chosen = (candidates.ifEmpty { list }).random()
+        lastUrl = chosen
+        return chosen
+    }
 }
