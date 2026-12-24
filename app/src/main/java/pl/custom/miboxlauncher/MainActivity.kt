@@ -118,18 +118,13 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(-1, 340).apply { topMargin = 12 }
             setBackgroundColor(Color.BLACK)
         }
-        camVideoView = VideoView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(-1, -1, Gravity.CENTER)
-            setOnPreparedListener { mp ->
-                mp.setVolume(0f, 0f); mp.isLooping = true
-                val vw = mp.videoWidth.toFloat(); val vh = mp.videoHeight.toFloat()
-                val cw = videoContainer.width.toFloat(); val ch = videoContainer.height.toFloat()
-                if (vw > 0 && vh > 0 && cw > 0 && ch > 0) {
-                    val scale = (cw / ch) / (vw / vh)
-                    if (scale > 1f) scaleX = scale else scaleY = 1f / scale
-                }
-                start()
+        camVideoView = object : VideoView(this) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                setMeasuredDimension(getDefaultSize(0, widthMeasureSpec), getDefaultSize(0, heightMeasureSpec))
             }
+        }.apply {
+            layoutParams = FrameLayout.LayoutParams(-1, -1)
+            setOnPreparedListener { mp -> mp.setVolume(0f, 0f); mp.isLooping = true; start() }
             setOnErrorListener { _, _, _ -> scope.launch { delay(5000); playCurrentCamera() }; true }
         }
         videoContainer.addView(camVideoView)
@@ -203,22 +198,29 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startWallpaperLoop() = scope.launch(Dispatchers.IO) {
-        delay(2500L)
+        delay(2000L)
         while (isActive) { fetchAndSetWallpaper(); delay(30 * 60 * 1000L) }
     }
 
     private suspend fun fetchAndSetWallpaper() {
         try {
-            val conn = URL(AppConfig.getMatchingWallpaperUrl()).openConnection() as HttpURLConnection
-            conn.instanceFollowRedirects = true
-            conn.setRequestProperty("User-Agent", "MiBoxHomeDashboard/1.0 (AndroidTV; contact@mibox.local)")
-            conn.connectTimeout = 10000; conn.readTimeout = 10000
-            if (conn.responseCode == 200) {
-                val bmp = BitmapFactory.decodeStream(conn.inputStream)
-                if (bmp != null) withContext(Dispatchers.Main) { wallpaperImage.setImageBitmap(bmp) }
+            var currentUrl = AppConfig.getMatchingWallpaperUrl()
+            var redirects = 0
+            while (redirects < 5) {
+                val conn = URL(currentUrl).openConnection() as HttpURLConnection
+                conn.instanceFollowRedirects = false
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0")
+                conn.connectTimeout = 10000; conn.readTimeout = 10000
+                val code = conn.responseCode
+                if (code == 301 || code == 302 || code == 307 || code == 308) {
+                    currentUrl = conn.getHeaderField("Location")
+                    redirects++
+                } else if (code == 200) {
+                    val bmp = BitmapFactory.decodeStream(conn.inputStream)
+                    if (bmp != null) withContext(Dispatchers.Main) { wallpaperImage.setImageBitmap(bmp) }
+                    break
+                } else break
             }
         } catch (_: Exception) { }
     }
 
-    override fun onDestroy() { super.onDestroy(); camVideoView.stopPlayback(); scope.cancel() }
-}
