@@ -11,6 +11,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.*
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import kotlinx.coroutines.*
 import java.net.HttpURLConnection
@@ -22,18 +23,22 @@ class MainActivity : AppCompatActivity() {
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private lateinit var outerFrame: FrameLayout
+    private lateinit var verticalScroll: ScrollView
     private lateinit var wallpaperImage: ImageView
     private lateinit var clockText: TextView
     private lateinit var dateText: TextView
     private lateinit var camCard: LinearLayout
     private lateinit var camTitle: TextView
+    private lateinit var fullScreenBtn: TextView
     private lateinit var switchCamBtn: TextView
+    private lateinit var videoContainer: FrameLayout
     private lateinit var camVideoView: VideoView
     private lateinit var pickAppsBtn: TextView
     private lateinit var settingsBtn: TextView
     private lateinit var weatherModule: WeatherModule
     private lateinit var appsModule: AppsModule
     private var currentCamIdx = 0
+    private var isFullScreen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,6 +48,7 @@ class MainActivity : AppCompatActivity() {
         }
         appsModule = AppsModule(this)
         setContentView(buildUI())
+        setupBackHandler()
         applyGlobalTheme()
         startClock()
         startWallpaperLoop()
@@ -54,6 +60,31 @@ class MainActivity : AppCompatActivity() {
         if (::camVideoView.isInitialized && !camVideoView.isPlaying) playCurrentCamera()
     }
 
+    private fun setupBackHandler() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (isFullScreen) toggleFullScreen(false)
+            }
+        })
+    }
+
+    private fun toggleFullScreen(enable: Boolean) {
+        isFullScreen = enable
+        if (enable) {
+            camCard.removeView(videoContainer)
+            verticalScroll.visibility = View.GONE
+            videoContainer.layoutParams = FrameLayout.LayoutParams(-1, -1)
+            outerFrame.addView(videoContainer)
+            camVideoView.requestFocus()
+        } else {
+            outerFrame.removeView(videoContainer)
+            videoContainer.layoutParams = LinearLayout.LayoutParams(-1, 340).apply { topMargin = 12 }
+            camCard.addView(videoContainer)
+            verticalScroll.visibility = View.VISIBLE
+            fullScreenBtn.requestFocus()
+        }
+    }
+
     private fun buildUI(): View {
         outerFrame = FrameLayout(this)
         wallpaperImage = ImageView(this).apply {
@@ -62,7 +93,7 @@ class MainActivity : AppCompatActivity() {
         }
         outerFrame.addView(wallpaperImage)
 
-        val verticalScroll = ScrollView(this).apply {
+        verticalScroll = ScrollView(this).apply {
             layoutParams = FrameLayout.LayoutParams(-1, -1)
             isVerticalScrollBarEnabled = false
         }
@@ -87,7 +118,6 @@ class MainActivity : AppCompatActivity() {
         topBar.addView(clockText); topBar.addView(dateText); topBar.addView(spacer)
         topBar.addView(pickAppsBtn); topBar.addView(settingsBtn)
         root.addView(topBar)
-
         val middleRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 24 }
@@ -104,17 +134,20 @@ class MainActivity : AppCompatActivity() {
         }
         camTitle = TextView(this).apply {
             text = AppConfig.liveCameras[0].first
-            textSize = 18f
+            textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
-        switchCamBtn = createBtn("Zmień kamerę ↻") {
+        fullScreenBtn = createBtn("⛶ Pełny ekran") { toggleFullScreen(true) }.apply {
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 10 }
+        }
+        switchCamBtn = createBtn("Zmień ↻") {
             currentCamIdx = (currentCamIdx + 1) % AppConfig.liveCameras.size
             playCurrentCamera()
         }
-        camHeader.addView(camTitle); camHeader.addView(switchCamBtn)
+        camHeader.addView(camTitle); camHeader.addView(fullScreenBtn); camHeader.addView(switchCamBtn)
 
-        val videoContainer = FrameLayout(this).apply {
+        videoContainer = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(-1, 340).apply { topMargin = 12 }
             setBackgroundColor(Color.BLACK)
         }
@@ -147,8 +180,9 @@ class MainActivity : AppCompatActivity() {
             val (title, streamUrl) = AppConfig.liveCameras[currentCamIdx]
             camTitle.text = title
             camVideoView.stopPlayback()
+            val refererHost = "www.webcamera" + ".pl"
             val headers = mapOf(
-                "Referer" to ("https://" + "www.webcamera.pl" + "/"),
+                "Referer" to "https://$refererHost/",
                 "User-Agent" to "Mozilla/5.0 (Linux; Android 12; MiBox) AppleWebKit/537.36"
             )
             camVideoView.setVideoURI(Uri.parse(streamUrl), headers)
@@ -166,6 +200,7 @@ class MainActivity : AppCompatActivity() {
         dateText.setTextColor(AppConfig.textSecondary); dateText.setShadowLayer(5f, 0f, 0f, AppConfig.textShadowColor)
         camCard.background = GradientDrawable().apply { setColor(AppConfig.cardGlassBg); cornerRadius = 24f; setStroke(2, AppConfig.cardBorder) }
         camTitle.setTextColor(AppConfig.textPrimary); camTitle.setShadowLayer(4f, 0f, 0f, AppConfig.textShadowColor)
+        styleBtn(fullScreenBtn, fullScreenBtn.hasFocus())
         styleBtn(switchCamBtn, switchCamBtn.hasFocus())
         styleBtn(pickAppsBtn, pickAppsBtn.hasFocus())
         styleBtn(settingsBtn, settingsBtn.hasFocus())
@@ -173,7 +208,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun createBtn(label: String, onClick: () -> Unit) = TextView(this).apply {
-        text = label; textSize = 14f; typeface = Typeface.DEFAULT_BOLD; setPadding(22, 10, 22, 10)
+        text = label; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; setPadding(18, 9, 18, 9)
         isFocusable = true; isClickable = true; styleBtn(this, false)
         setOnFocusChangeListener { _, f -> styleBtn(this, f); scaleX = if (f) 1.05f else 1f; scaleY = if (f) 1.05f else 1f }
         setOnClickListener { onClick() }
@@ -224,3 +259,5 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) { }
     }
 
+    override fun onDestroy() { super.onDestroy(); camVideoView.stopPlayback(); scope.cancel() }
+}
