@@ -33,6 +33,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchCamBtn: TextView
     private lateinit var videoContainer: FrameLayout
     private lateinit var camVideoView: VideoView
+    private lateinit var changeBgBtn: TextView
     private lateinit var pickAppsBtn: TextView
     private lateinit var settingsBtn: TextView
     private lateinit var weatherModule: WeatherModule
@@ -99,31 +100,47 @@ class MainActivity : AppCompatActivity() {
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
             setPadding(48, 28, 48, 48)
         }
 
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            clipChildren = false
+            clipToPadding = false
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 20 }
         }
         clockText = TextView(this).apply { textSize = 36f; typeface = Typeface.DEFAULT_BOLD }
         dateText = TextView(this).apply { textSize = 18f; setPadding(24, 0, 0, 0) }
         val spacer = View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }
-        pickAppsBtn = createBtn("📱 Wybierz aplikacje") { appsModule.showAppPickerDialog() }.apply {
-            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 16 }
+
+        changeBgBtn = createBtn("🖼️ Zmień tło") {
+            scope.launch(Dispatchers.IO) { fetchAndSetWallpaper() }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 14 }
         }
-        settingsBtn = createBtn("⚙️ Ustawienia TV") { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+        pickAppsBtn = createBtn("📱 Wybierz aplikacje") { appsModule.showAppPickerDialog() }.apply {
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 14 }
+        }
+        settingsBtn = createBtn("⚙️ Ustawienia TV") { startActivity(Intent(Settings.ACTION_SETTINGS)) }.apply {
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 6 }
+        }
 
         topBar.addView(clockText); topBar.addView(dateText); topBar.addView(spacer)
-        topBar.addView(pickAppsBtn); topBar.addView(settingsBtn)
+        topBar.addView(changeBgBtn); topBar.addView(pickAppsBtn); topBar.addView(settingsBtn)
         root.addView(topBar)
         val middleRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            clipChildren = false
+            clipToPadding = false
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 24 }
         }
         camCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
             setPadding(24, 18, 24, 18)
             layoutParams = LinearLayout.LayoutParams(0, -1, 0.54f).apply { marginEnd = 24 }
         }
@@ -131,12 +148,14 @@ class MainActivity : AppCompatActivity() {
         val camHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            clipChildren = false
+            clipToPadding = false
         }
         camTitle = TextView(this).apply {
             text = AppConfig.liveCameras[0].first
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = 8 }
         }
         fullScreenBtn = createBtn("⛶ Pełny ekran") { toggleFullScreen(true) }.apply {
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 10 }
@@ -144,6 +163,8 @@ class MainActivity : AppCompatActivity() {
         switchCamBtn = createBtn("Zmień ↻") {
             currentCamIdx = (currentCamIdx + 1) % AppConfig.liveCameras.size
             playCurrentCamera()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 8 }
         }
         camHeader.addView(camTitle); camHeader.addView(fullScreenBtn); camHeader.addView(switchCamBtn)
 
@@ -202,6 +223,7 @@ class MainActivity : AppCompatActivity() {
         camTitle.setTextColor(AppConfig.textPrimary); camTitle.setShadowLayer(4f, 0f, 0f, AppConfig.textShadowColor)
         styleBtn(fullScreenBtn, fullScreenBtn.hasFocus())
         styleBtn(switchCamBtn, switchCamBtn.hasFocus())
+        styleBtn(changeBgBtn, changeBgBtn.hasFocus())
         styleBtn(pickAppsBtn, pickAppsBtn.hasFocus())
         styleBtn(settingsBtn, settingsBtn.hasFocus())
         appsModule.refreshGrid()
