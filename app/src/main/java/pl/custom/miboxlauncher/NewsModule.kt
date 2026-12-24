@@ -121,7 +121,7 @@ class NewsModule(private val context: Context, private val scope: CoroutineScope
     private fun startRotationLoop() {
         scope.launch {
             while (isActive) {
-                delay(5000L) // co 5 sekund zmienia zestaw 3 nagłówków na kolejne
+                delay(10000L) // co 5 sekund zmienia zestaw 3 nagłówków na kolejne
                 rotateNext()
             }
         }
