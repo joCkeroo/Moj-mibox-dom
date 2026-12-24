@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import kotlinx.coroutines.*
@@ -28,11 +27,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var dateText: TextView
     private lateinit var camCard: LinearLayout
     private lateinit var camTitle: TextView
+    private lateinit var switchCamBtn: TextView
     private lateinit var camVideoView: VideoView
     private lateinit var pickAppsBtn: TextView
     private lateinit var settingsBtn: TextView
     private lateinit var weatherModule: WeatherModule
     private lateinit var appsModule: AppsModule
+    private var currentCamIdx = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,12 +46,12 @@ class MainActivity : AppCompatActivity() {
         applyGlobalTheme()
         startClock()
         startWallpaperLoop()
-        startBrzegStream()
+        playCurrentCamera()
     }
 
     override fun onResume() {
         super.onResume()
-        if (::camVideoView.isInitialized && !camVideoView.isPlaying) startBrzegStream()
+        if (::camVideoView.isInitialized && !camVideoView.isPlaying) playCurrentCamera()
     }
 
     private fun buildUI(): View {
@@ -96,7 +97,22 @@ class MainActivity : AppCompatActivity() {
             setPadding(24, 18, 24, 18)
             layoutParams = LinearLayout.LayoutParams(0, -1, 0.54f).apply { marginEnd = 24 }
         }
-        camTitle = TextView(this).apply { text = "📷 Brzeg – Rynek (Na żywo)"; textSize = 18f; typeface = Typeface.DEFAULT_BOLD }
+
+        val camHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        camTitle = TextView(this).apply {
+            text = AppConfig.liveCameras[0].first
+            textSize = 18f
+            typeface = Typeface.DEFAULT_BOLD
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        switchCamBtn = createBtn("Zmień kamerę ↻") {
+            currentCamIdx = (currentCamIdx + 1) % AppConfig.liveCameras.size
+            playCurrentCamera()
+        }
+        camHeader.addView(camTitle); camHeader.addView(switchCamBtn)
 
         val videoContainer = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(-1, 340).apply { topMargin = 12 }
@@ -114,10 +130,10 @@ class MainActivity : AppCompatActivity() {
                 }
                 start()
             }
-            setOnErrorListener { _, _, _ -> scope.launch { delay(5000); startBrzegStream() }; true }
+            setOnErrorListener { _, _, _ -> scope.launch { delay(5000); playCurrentCamera() }; true }
         }
         videoContainer.addView(camVideoView)
-        camCard.addView(camTitle); camCard.addView(videoContainer)
+        camCard.addView(camHeader); camCard.addView(videoContainer)
 
         val weatherCard = weatherModule.createView().apply {
             layoutParams = LinearLayout.LayoutParams(0, -2, 0.46f)
@@ -131,6 +147,20 @@ class MainActivity : AppCompatActivity() {
         return outerFrame
     }
 
+    private fun playCurrentCamera() {
+        try {
+            val (title, streamUrl) = AppConfig.liveCameras[currentCamIdx]
+            camTitle.text = title
+            camVideoView.stopPlayback()
+            val headers = mapOf(
+                "Referer" to ("https://" + "www.webcamera.pl" + "/"),
+                "User-Agent" to "Mozilla/5.0 (Linux; Android 12; MiBox) AppleWebKit/537.36"
+            )
+            camVideoView.setVideoURI(Uri.parse(streamUrl), headers)
+            camVideoView.requestFocus()
+        } catch (_: Exception) { }
+    }
+
     private fun applyGlobalTheme() {
         outerFrame.background = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
@@ -141,7 +171,9 @@ class MainActivity : AppCompatActivity() {
         dateText.setTextColor(AppConfig.textSecondary); dateText.setShadowLayer(5f, 0f, 0f, AppConfig.textShadowColor)
         camCard.background = GradientDrawable().apply { setColor(AppConfig.cardGlassBg); cornerRadius = 24f; setStroke(2, AppConfig.cardBorder) }
         camTitle.setTextColor(AppConfig.textPrimary); camTitle.setShadowLayer(4f, 0f, 0f, AppConfig.textShadowColor)
-        styleBtn(pickAppsBtn, pickAppsBtn.hasFocus()); styleBtn(settingsBtn, settingsBtn.hasFocus())
+        styleBtn(switchCamBtn, switchCamBtn.hasFocus())
+        styleBtn(pickAppsBtn, pickAppsBtn.hasFocus())
+        styleBtn(settingsBtn, settingsBtn.hasFocus())
         appsModule.refreshGrid()
     }
 
@@ -186,10 +218,6 @@ class MainActivity : AppCompatActivity() {
                 if (bmp != null) withContext(Dispatchers.Main) { wallpaperImage.setImageBitmap(bmp) }
             }
         } catch (_: Exception) { }
-    }
-
-    private fun startBrzegStream() {
-        try { camVideoView.setVideoURI(Uri.parse(AppConfig.brzegStreamUrl)); camVideoView.requestFocus() } catch (_: Exception) { }
     }
 
     override fun onDestroy() { super.onDestroy(); camVideoView.stopPlayback(); scope.cancel() }
