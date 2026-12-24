@@ -1,6 +1,9 @@
 package pl.custom.miboxlauncher
 
 import android.graphics.Color
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 object AppConfig {
     const val CITY_NAME = "Brzeg"
@@ -17,6 +20,7 @@ object AppConfig {
 
     @Volatile var isNightMode: Boolean = false
     @Volatile var currentCondition: String = "CLEAR"
+    private val cachedWikiUrls = mutableListOf<String>()
     private var lastUrl: String = ""
 
     val textPrimary: Int get() = if (isNightMode) Color.parseColor("#F8FAFC") else Color.parseColor("#0F172A")
@@ -26,23 +30,52 @@ object AppConfig {
     val cardBorder: Int get() = if (isNightMode) Color.parseColor("#6638BDF8") else Color.parseColor("#FFFFFFFF")
     val textShadowColor: Int get() = if (isNightMode) Color.parseColor("#CC000000") else Color.parseColor("#CCFFFFFF")
 
-    private val p = "https://" + "picsum.photos" + "/id/"
-    private val snowDay = listOf(p+"1036/1280/720.jpg", p+"1018/1280/720.jpg", p+"866/1280/720.jpg", p+"974/1280/720.jpg")
-    private val snowNight = listOf(p+"1002/1280/720.jpg", p+"903/1280/720.jpg", p+"724/1280/720.jpg", p+"548/1280/720.jpg")
-    private val rainDay = listOf(p+"1015/1280/720.jpg", p+"1043/1280/720.jpg", p+"103/1280/720.jpg", p+"171/1280/720.jpg")
-    private val rainNight = listOf(p+"1021/1280/720.jpg", p+"1039/1280/720.jpg", p+"299/1280/720.jpg", p+"411/1280/720.jpg")
-    private val clearDay = listOf(p+"1011/1280/720.jpg", p+"10/1280/720.jpg", p+"11/1280/720.jpg", p+"28/1280/720.jpg")
-    private val clearNight = listOf(p+"1042/1280/720.jpg", p+"120/1280/720.jpg", p+"257/1280/720.jpg", p+"535/1280/720.jpg")
-
+    // Pobiera losowy krajobraz z ogromnej bazy "Featured pictures of landscapes" na Wikimedia Commons
     fun getMatchingWallpaperUrl(): String {
-        val list = when (currentCondition) {
-            "SNOW" -> if (isNightMode) snowNight else snowDay
-            "RAIN" -> if (isNightMode) rainNight else rainDay
-            else -> if (isNightMode) clearNight else clearDay
+        try {
+            if (cachedWikiUrls.isEmpty()) {
+                val host = "commons.wikimedia" + ".org"
+                val api = "https://$host/w/api.php?action=query&generator=categorymembers" +
+                        "&gcmtitle=Category:Featured_pictures_of_landscapes&gcmtype=file&gcmlimit=100" +
+                        "&prop=imageinfo&iiprop=url&iiurlwidth=1280&format=json"
+                val conn = URL(api).openConnection() as HttpURLConnection
+                conn.setRequestProperty("User-Agent", "MiBoxDashboard/1.0 (AndroidTV; contact@mibox.local)")
+                conn.connectTimeout = 8000
+                conn.readTimeout = 8000
+                if (conn.responseCode == 200) {
+                    val json = JSONObject(conn.inputStream.bufferedReader().readText())
+                    val pages = json.optJSONObject("query")?.optJSONObject("pages")
+                    if (pages != null) {
+                        val keys = pages.keys()
+                        while (keys.hasNext()) {
+                            val page = pages.getJSONObject(keys.next())
+                            val infoArr = page.optJSONArray("imageinfo")
+                            if (infoArr != null && infoArr.length() > 0) {
+                                val thumbUrl = infoArr.getJSONObject(0).optString("thumburl", "")
+                                if (thumbUrl.endsWith(".jpg", ignoreCase = true) || thumbUrl.endsWith(".jpeg", ignoreCase = true)) {
+                                    cachedWikiUrls.add(thumbUrl)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) { }
+
+        if (cachedWikiUrls.isNotEmpty()) {
+            val candidates = cachedWikiUrls.filter { it != lastUrl }
+            val chosen = (candidates.ifEmpty { cachedWikiUrls }).random()
+            lastUrl = chosen
+            return chosen
         }
-        val candidates = list.filter { it != lastUrl }
-        val chosen = (candidates.ifEmpty { list }).random()
-        lastUrl = chosen
-        return chosen
+
+        // Zapasowa pula z Picsum (gdyby API Wikimedia chwilowo nie odpowiadało)
+        val p = "https://" + "picsum.photos" + "/id/"
+        val fallbackList = listOf(
+            p+"1036/1280/720.jpg", p+"1018/1280/720.jpg", p+"1015/1280/720.jpg",
+            p+"1043/1280/720.jpg", p+"1011/1280/720.jpg", p+"10/1280/720.jpg",
+            p+"11/1280/720.jpg", p+"28/1280/720.jpg", p+"1042/1280/720.jpg", p+"120/1280/720.jpg"
+        )
+        return fallbackList.random()
     }
 }
