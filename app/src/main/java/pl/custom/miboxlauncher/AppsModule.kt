@@ -9,7 +9,6 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -19,6 +18,8 @@ class AppsModule(private val context: Context) {
     private val prefs = context.getSharedPreferences("mibox_apps_prefs", Context.MODE_PRIVATE)
     private val container = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
+        clipChildren = false
+        clipToPadding = false
         layoutParams = LinearLayout.LayoutParams(-1, -2)
     }
 
@@ -77,11 +78,14 @@ class AppsModule(private val context: Context) {
         val savedSet = prefs.getStringSet("selected_apps", null)
         val visibleApps = getInstalledApps().filter { savedSet == null || savedSet.contains(it.second) }
 
-        val columns = 4
+        val columns = 5
+        val tileHeight = 175
         visibleApps.chunked(columns).forEach { rowApps ->
             val rowLayout = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 22 }
+                clipChildren = false
+                clipToPadding = false
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 20 }
             }
 
             for (colIndex in 0 until columns) {
@@ -95,18 +99,18 @@ class AppsModule(private val context: Context) {
                         isFocusable = true
                         isClickable = true
                         clipToOutline = true
-                        layoutParams = LinearLayout.LayoutParams(0, 145, 1f).apply {
-                            if (colIndex < columns - 1) marginEnd = 22
+                        layoutParams = LinearLayout.LayoutParams(0, tileHeight, 1f).apply {
+                            if (colIndex < columns - 1) marginEnd = 20
                         }
 
                         val normalBg = GradientDrawable().apply {
                             setColor(AppConfig.cardGlassBg)
-                            cornerRadius = 22f
+                            cornerRadius = 20f
                             setStroke(2, AppConfig.cardBorder)
                         }
                         val focusedBg = GradientDrawable().apply {
                             setColor(if (AppConfig.isNightMode) Color.parseColor("#E61E293B") else Color.parseColor("#E6FFFFFF"))
-                            cornerRadius = 22f
+                            cornerRadius = 20f
                             setStroke(5, AppConfig.accentBlue)
                         }
                         background = normalBg
@@ -114,18 +118,18 @@ class AppsModule(private val context: Context) {
                         if (tvBanner != null) {
                             addView(ImageView(context).apply {
                                 setImageDrawable(tvBanner)
-                                scaleType = ImageView.ScaleType.CENTER_CROP
+                                scaleType = ImageView.ScaleType.FIT_XY
                                 layoutParams = LinearLayout.LayoutParams(-1, -1)
                             })
                         } else {
-                            setPadding(24, 16, 24, 16)
+                            setPadding(20, 14, 20, 14)
                             addView(ImageView(context).apply {
                                 setImageDrawable(appIcon)
-                                layoutParams = LinearLayout.LayoutParams(68, 68).apply { marginEnd = 18 }
+                                layoutParams = LinearLayout.LayoutParams(64, 64).apply { marginEnd = 14 }
                             })
                             addView(TextView(context).apply {
                                 text = appName
-                                textSize = 16f
+                                textSize = 15f
                                 setTextColor(AppConfig.textPrimary)
                                 typeface = Typeface.DEFAULT_BOLD
                                 maxLines = 2
@@ -150,8 +154,8 @@ class AppsModule(private val context: Context) {
                     rowLayout.addView(tile)
                 } else {
                     rowLayout.addView(View(context).apply {
-                        layoutParams = LinearLayout.LayoutParams(0, 145, 1f).apply {
-                            if (colIndex < columns - 1) marginEnd = 22
+                        layoutParams = LinearLayout.LayoutParams(0, tileHeight, 1f).apply {
+                            if (colIndex < columns - 1) marginEnd = 20
                         }
                     })
                 }
