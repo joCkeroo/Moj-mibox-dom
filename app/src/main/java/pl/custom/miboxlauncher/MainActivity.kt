@@ -34,11 +34,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var videoContainer: FrameLayout
     private lateinit var camVideoView: VideoView
     private lateinit var newsBoxView: LinearLayout
+    private lateinit var triviaBoxView: LinearLayout
     private lateinit var changeBgBtn: TextView
     private lateinit var pickAppsBtn: TextView
     private lateinit var settingsBtn: TextView
     private lateinit var weatherModule: WeatherModule
     private lateinit var newsModule: NewsModule
+    private lateinit var triviaModule: TriviaModule
     private lateinit var appsModule: AppsModule
     private var currentCamIdx = 0
     private var isFullScreen = false
@@ -50,6 +52,7 @@ class MainActivity : AppCompatActivity() {
             scope.launch(Dispatchers.IO) { fetchAndSetWallpaper() }
         }
         newsModule = NewsModule(this, scope)
+        triviaModule = TriviaModule(this, scope)
         appsModule = AppsModule(this)
         setContentView(buildUI())
         setupBackHandler()
@@ -83,7 +86,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             outerFrame.removeView(videoContainer)
             videoContainer.layoutParams = LinearLayout.LayoutParams(-1, 290).apply { topMargin = 12 }
-            camCard.addView(videoContainer, 1) // wstawia kamerę z powrotem nad boks wiadomości
+            camCard.addView(videoContainer, 1)
             verticalScroll.visibility = View.VISIBLE
             fullScreenBtn.requestFocus()
         }
@@ -194,10 +197,20 @@ class MainActivity : AppCompatActivity() {
         camCard.addView(videoContainer)
         camCard.addView(newsBoxView)
 
-        val weatherCard = weatherModule.createView().apply {
+        val rightColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
             layoutParams = LinearLayout.LayoutParams(0, -2, 0.46f)
         }
-        middleRow.addView(camCard); middleRow.addView(weatherCard)
+        triviaBoxView = triviaModule.createView().apply {
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 }
+        }
+        rightColumn.addView(weatherModule.createView())
+        rightColumn.addView(triviaBoxView)
+
+        middleRow.addView(camCard)
+        middleRow.addView(rightColumn)
         root.addView(middleRow)
         root.addView(appsModule.getView())
 
@@ -237,6 +250,7 @@ class MainActivity : AppCompatActivity() {
         styleBtn(pickAppsBtn, pickAppsBtn.hasFocus())
         styleBtn(settingsBtn, settingsBtn.hasFocus())
         newsModule.applyThemeColors()
+        triviaModule.applyThemeColors()
         appsModule.refreshGrid()
     }
 
