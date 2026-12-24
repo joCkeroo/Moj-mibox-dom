@@ -7,7 +7,6 @@ object AppConfig {
     const val LAT = 50.8608
     const val LON = 17.4674
 
-    // Lista 2 kamer na żywo (Brzeg Rynek + Wrocław Rynek)
     private val brzegUrl = "https://" + "streaming.airmax.pl" + "/brzegk1/tracks-v1/mono.m3u8"
     private val wroclawUrl = "https://" + "hoktastream1.webcamera.pl" + "/wroclaw_przed_cam_16c68e/wroclaw_przed_cam_16c68e.stream/chunks.m3u8"
 
@@ -22,17 +21,17 @@ object AppConfig {
     val textPrimary: Int get() = if (isNightMode) Color.parseColor("#F8FAFC") else Color.parseColor("#0F172A")
     val textSecondary: Int get() = if (isNightMode) Color.parseColor("#CBD5E1") else Color.parseColor("#1E293B")
     val accentBlue: Int get() = if (isNightMode) Color.parseColor("#38BDF8") else Color.parseColor("#0284C7")
-    val cardGlassBg: Int get() = if (isNightMode) Color.parseColor("#CC0F172A") else Color.parseColor("#CCFFFFFF")
+    val cardGlassBg: Int get() = if (isNightMode) Color.parseColor("#B30F172A") else Color.parseColor("#B3FFFFFF")
     val cardBorder: Int get() = if (isNightMode) Color.parseColor("#6638BDF8") else Color.parseColor("#FFFFFFFF")
     val textShadowColor: Int get() = if (isNightMode) Color.parseColor("#CC000000") else Color.parseColor("#CCFFFFFF")
 
-    private val wikiBase = "https://" + "upload.wikimedia.org" + "/wikipedia/commons/thumb/"
-    private val snowDay = listOf(wikiBase + "6/62/Morskie_Oko%2C_Tatry.jpg/1280px-Morskie_Oko%2C_Tatry.jpg")
-    private val snowNight = listOf(wikiBase + "a/aa/Polarlicht_2.jpg/1280px-Polarlicht_2.jpg")
-    private val rainDay = listOf(wikiBase + "3/36/Hopetoun_falls.jpg/1280px-Hopetoun_falls.jpg")
-    private val rainNight = listOf(wikiBase + "c/c5/Night_rain_in_Tokyo.jpg/1280px-Night_rain_in_Tokyo.jpg")
-    private val clearDay = listOf(wikiBase + "c/c8/Altja_j%C3%B5gi_Lahemaal.jpg/1280px-Altja_j%C3%B5gi_Lahemaal.jpg")
-    private val clearNight = listOf(wikiBase + "6/60/Milky_Way_Night_Sky_Black_Rock_Desert_Nevada.jpg/1280px-Milky_Way_Night_Sky_Black_Rock_Desert_Nevada.jpg")
+    private val picsumBase = "https://" + "picsum.photos" + "/id/"
+    private val snowDay = listOf(picsumBase + "1036/1280/720.jpg", picsumBase + "1018/1280/720.jpg")
+    private val snowNight = listOf(picsumBase + "1002/1280/720.jpg", picsumBase + "903/1280/720.jpg")
+    private val rainDay = listOf(picsumBase + "1015/1280/720.jpg", picsumBase + "1043/1280/720.jpg")
+    private val rainNight = listOf(picsumBase + "1021/1280/720.jpg", picsumBase + "1039/1280/720.jpg")
+    private val clearDay = listOf(picsumBase + "1011/1280/720.jpg", picsumBase + "10/1280/720.jpg")
+    private val clearNight = listOf(picsumBase + "1042/1280/720.jpg", picsumBase + "120/1280/720.jpg")
 
     fun getMatchingWallpaperUrl(): String = when (currentCondition) {
         "SNOW" -> if (isNightMode) snowNight else snowDay
