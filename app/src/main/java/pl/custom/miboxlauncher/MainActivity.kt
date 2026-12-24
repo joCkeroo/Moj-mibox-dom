@@ -453,7 +453,6 @@ class MainActivity : AppCompatActivity() {
                 delay(15_000)
             }
         }
-    }
 
     private fun startWallpaperLoop() {
         scope.launch(Dispatchers.IO) {
